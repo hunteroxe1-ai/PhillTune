@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PhillTune</title>
+
+    <!-- PWA / WebApp Meta Tags (Zidzasinthidwa zokha ndi icon yanu ya HD) -->
+    <link id="dynamic-manifest" rel="manifest">
+    <link id="dynamic-icon" rel="icon" type="image/png">
+    <link id="dynamic-apple-icon" rel="apple-touch-icon">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="PhillTune">
+
+    <style>
+        /* Kuchotsa mapadding ndi ma margin onse adziko lapansi */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000000; /* Mdima wandiweyani */
+        }
+
+        /* Chidebe chachikulu chomwe chimatambasula Lovable kupita pansi pa screen */
+        .app-container {
+            position: relative;
+            width: 100%;
+            /* Tikukankhira Lovable pansi ndi ma pixel 55 ndendende kuti baji igwere kunja kwa screen */
+            height: calc(100% + 55px); 
+            top: 0;
+            left: 0;
+        }
+
+        /* Iframe yotsegula tsamba lanu la Phill AI */
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* KHOMA LAKUDA KWAMBIRI (PREMIUM RESPONSIVE SHIELD) */
+        /* Ichi chitseka pansi ponse pamakompyuta ndi m'mafoni onse popanda kuthawa */
+        .premium-bottom-shield {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 55px; /* Msinkhu ochepa okhwima oti utseke baji yonse */
+            background-color: #000000; /* Mdima wosawoneka patali (Solid Black) */
+            z-index: 999999; /* Amakhala pamwamba pa chilichonse */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.8); /* Shadow pamanja kuti iyanjane ndi app */
+        }
+
+        /* Mawu amakono odzaza ulemu a dzina lanu pamwamba pa layer */
+        .branding-text {
+            color: rgba(255, 255, 255, 0.6); /* Mtundu owala mofatsa wosapweteka m'maso */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-align: center;
+            padding: 0 15px;
+        }
+
+        /* Notification / Bar yoti "Download PhillTune" munthu akalowa */
+        .install-banner {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            right: 14px;
+            background: rgba(15, 12, 24, 0.96);
+            border: 1px solid rgba(255, 75, 168, 0.35);
+            border-radius: 16px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            z-index: 1000000;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            animation: slideDown 0.35s ease-out;
+        }
+
+        .install-banner.hidden {
+            display: none !important;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-25px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .install-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+        }
+
+        .install-icon-wrap {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            overflow: hidden;
+            flex-shrink: 0;
+            background: #090612;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .install-text {
+            color: #ffffff;
+            font-size: 13.5px;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        .install-sub {
+            color: rgba(255, 255, 255, 0.72);
+            font-size: 11px;
+            font-weight: 400;
+            margin-top: 2px;
+        }
+
+        .install-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #FF4BA8 0%, #9D4EDD 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 9px;
+            padding: 8px 13px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 3px 12px rgba(255, 75, 168, 0.35);
+        }
+
+        .btn-download:active {
+            transform: scale(0.96);
+        }
+
+        .btn-close {
+            background: transparent;
+            color: rgba(255, 255, 255, 0.6);
+            border: none;
+            font-size: 16px;
+            line-height: 1;
+            padding: 4px 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Notification yoti "Download PhillTune" ikalowa -->
+    <div id="installBanner" class="install-banner" role="alert">
+        <div class="install-left">
+            <div class="install-icon-wrap">
+                <!-- Icon yanu ya PhillTune (Pinki kupita ku Pherupo + Chizindikiro choyera cha nyimbo) -->
+                <svg id="philltune-svg-icon" width="40" height="40" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="phillGrad" x1="15%" y1="15%" x2="85%" y2="85%">
+                            <stop offset="0%" stop-color="#FF4BA8"/>
+                            <stop offset="50%" stop-color="#D946EF"/>
+                            <stop offset="100%" stop-color="#9333EA"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="512" height="512" fill="#090612"/>
+                    <circle cx="256" cy="264" r="188" fill="url(#phillGrad)"/>
+                    <g fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M276 322 V190 L338 222"/>
+                    </g>
+                    <circle cx="242" cy="322" r="34" fill="none" stroke="#FFFFFF" stroke-width="34"/>
+                </svg>
+            </div>
+            <div>
+                <div class="install-text">Download PhillTune</div>
+                <div id="installSubtext" class="install-sub">Install app pa foni yanu</div>
+            </div>
+        </div>
+        <div class="install-actions">
+            <button id="downloadBtn" class="btn-download" type="button">Download</button>
+            <button id="closeBannerBtn" class="btn-close" type="button" aria-label="Close">✕</button>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- LINK YANU YA PHILL AI YA LOVABLE YAYIKIDWA KALE M'MUNSIMU -->
+        <iframe src="https://philltune-malawi-music-hub.lovable.app" title="PhillTune"></iframe>
+    </div>
+
+    <!-- Khoma lakuda kwambiri lomwe lili ndi dzina lanu laulemu pansi ponse -->
+    <div class="premium-bottom-shield">
+        <div class="branding-text">Designed & Developed with Heart by Phillimon Isaac</div>
+    </div>
+
+    <script>
+        (function initPhillTuneWebApp() {
+            const installBanner = document.getElementById('installBanner');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const closeBannerBtn = document.getElementById('closeBannerBtn');
+            const installSubtext = document.getElementById('installSubtext');
+            let deferredPrompt = null;
+
+            // 1. Kubisa notification ngati munthu watsegula kale app yomwe ili mu foni (Standalone mode)
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (isStandalone) {
+                installBanner.classList.add('hidden');
+            }
+
+            // 2. Kupanga Icon yanu ya High-Definition PNG (192x192 & 512x512) mkati mwa browser
+            function createPngIcon(size) {
+                return new Promise((resolve) => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+
+                    // Background yakuda (#090612)
+                    ctx.fillStyle = '#090612';
+                    ctx.fillRect(0, 0, size, size);
+
+                    // Bwalo la pinki ndi pherupo (Gradient)
+                    const cx = size * 0.5;
+                    const cy = size * 0.515;
+                    const r = size * 0.367;
+                    const grad = ctx.createLinearGradient(size * 0.15, size * 0.15, size * 0.85, size * 0.85);
+                    grad.addColorStop(0, '#FF4BA8');
+                    grad.addColorStop(0.5, '#D946EF');
+                    grad.addColorStop(1, '#9333EA');
+
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    // Chizindikiro choyera cha nyimbo (Music note)
+                    ctx.strokeStyle = '#FFFFFF';
+                    ctx.lineWidth = size * 0.066;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // Mzere wokwera ndi mphanda yakumanja
+                    ctx.beginPath();
+                    ctx.moveTo(size * 0.539, size * 0.629);
+                    ctx.lineTo(size * 0.539, size * 0.371);
+                    ctx.lineTo(size * 0.660, size * 0.434);
+                    ctx.stroke();
+
+                    // Mpira wapansi wa nyimbo
+                    ctx.beginPath();
+                    ctx.arc(size * 0.473, size * 0.629, size * 0.066, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    resolve(canvas.toDataURL('image/png'));
+                });
+            }
+
+            // 3. Kulumikiza Icon & WebApp Manifest mkati mwa HTML imodzi
+            Promise.all([createPngIcon(192), createPngIcon(512)]).then(([icon192, icon512]) => {
+                document.getElementById('dynamic-icon').href = icon192;
+                document.getElementById('dynamic-apple-icon').href = icon192;
+
+                const manifestData = {
+                    name: "PhillTune",
+                    short_name: "PhillTune",
+                    description: "PhillTune - Malawi Music Hub",
+                    start_url: window.location.href,
+                    display: "standalone",
+                    background_color: "#000000",
+                    theme_color: "#000000",
+                    orientation: "portrait",
+                    icons: [
+                        { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+                        { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+                document.getElementById('dynamic-manifest').href = URL.createObjectURL(manifestBlob);
+            });
+
+            // 4. Kulembetsa Service Worker mkati mwa HTML imodzi (Blob URL)
+            if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+                const swCode = `
+                    self.addEventListener('install', (e) => self.skipWaiting());
+                    self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+                    });
+                `;
+                const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+            }
+
+            // 5. Kugwira chilolezo cha browser choikira app pa foni
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                installBanner.classList.remove('hidden');
+            });
+
+            // 6. Munthu akadina batani la "Download"
+            downloadBtn.addEventListener('click', async () => {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    const { outcome } = await deferredPrompt.userChoice;
+                    deferredPrompt = null;
+                    if (outcome === 'accepted') {
+                        installBanner.classList.add('hidden');
+                    }
+                } else {
+                    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+                    if (isIOS) {
+                        installSubtext.textContent = 'Dinani Share (↑) kenako "Add to Home Screen"';
+                    } else {
+                        installSubtext.textContent = 'Dinani madontho atatu (⋮) kenako "Install app"';
+                    }
+                }
+            });
+
+            // 7. Kutseka notification ndi batani la X
+            closeBannerBtn.addEventListener('click', () => {
+                installBanner.classList.add('hidden');
+            });
+
+            // 8. Kubisa notification ikangomaliza kulowa mu foni
+            window.addEventListener('appinstalled', () => {
+                installBanner.classList.add('hidden');
+                deferredPrompt = null;
+            });
+        })();
+    </script>
+
+</body>
+</html>
